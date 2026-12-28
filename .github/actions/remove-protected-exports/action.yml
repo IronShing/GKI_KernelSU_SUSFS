@@ -16,6 +16,19 @@ runs:
 
         rm -rf common/android/abi_gki_protected_exports_*
 
+        # 6.18+: modpost marks every export that is not on the trimmed-symbol whitelist as
+        # "protected" (usable by signed modules only). A custom build has its own module key,
+        # so the stock Google-signed GKI modules in system_dlkm then fail with
+        # "Cannot use protected symbol". Keep the default unprotected, as on older kernels.
+        if grep -q 'default_symbol_protected_status = true;' common/scripts/mod/modpost.c; then
+          sed -i 's/default_symbol_protected_status = true;/default_symbol_protected_status = false;/' common/scripts/mod/modpost.c
+          if grep -q 'default_symbol_protected_status = true;' common/scripts/mod/modpost.c; then
+            echo "Error: modpost.c still protects symbols by default"
+            exit 1
+          fi
+          echo "modpost: exports are no longer protected by default"
+        fi
+
         if ls -1 common/android/abi_gki_protected_exports_* >/dev/null 2>&1; then
           echo "Error: abi_gki_protected_exports_* still exists after removal"
           ls -la common/android/abi_gki_protected_exports_* || true
