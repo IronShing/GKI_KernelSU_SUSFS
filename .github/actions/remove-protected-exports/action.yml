@@ -29,6 +29,19 @@ runs:
           echo "modpost: exports are no longer protected by default"
         fi
 
+        # The flag is also baked into Google's prebuilt GKI modules (bluetooth.ko, mii.ko,
+        # usbnet.ko ...), which a device on the stock system_dlkm keeps using. Their exports stay
+        # "protected" whatever modpost does here, so rfcomm/hidp/r8152/cdc_* still fail with
+        # "Cannot use protected symbol". Drop the loader's check itself.
+        if grep -q 'if (fsa.is_protected && !mod->sig_ok) {' common/kernel/module/main.c; then
+          sed -i 's/if (fsa.is_protected \&\& !mod->sig_ok) {/if (0 \&\& fsa.is_protected \&\& !mod->sig_ok) {/' common/kernel/module/main.c
+          if ! grep -q 'if (0 && fsa.is_protected && !mod->sig_ok) {' common/kernel/module/main.c; then
+            echo "Error: module loader still refuses protected symbols"
+            exit 1
+          fi
+          echo "module loader: protected-symbol check disabled"
+        fi
+
         if ls -1 common/android/abi_gki_protected_exports_* >/dev/null 2>&1; then
           echo "Error: abi_gki_protected_exports_* still exists after removal"
           ls -la common/android/abi_gki_protected_exports_* || true

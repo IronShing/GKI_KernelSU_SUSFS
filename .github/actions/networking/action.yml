@@ -38,7 +38,10 @@ runs:
     #     sublevel: ${{ inputs.sublevel }}
     #     os_patch_level: ${{ inputs.os_patch_level }}
 
-    - name: Setup CIFS Configs
-      uses: ./.github/actions/cifs
-      with:
-        version: ${{ inputs.version }}
+    # madrid: CIFS is left out. CIFS=y pulls netfs and libarc4 into vmlinux on 6.18, and the
+    # phone keeps the stock netfs.ko / libarc4.ko, which then fail with "exports duplicate
+    # symbol" and take mac80211, ppp_mppe, 9p and their dependants down with them.
+    # - name: Setup CIFS Configs
+    #   uses: ./.github/actions/cifs
+    #   with:
+    #     version: ${{ inputs.version }}
