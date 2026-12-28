@@ -83,7 +83,10 @@
 
 #define ND_STATE_LOOKUP_LAST 32
 #define ND_STATE_OPEN_LAST 64
-#define ND_FLAGS_LOOKUP_LAST 0x2000000
+/* 6.18 numbers the LOOKUP_* flags as BIT(n): 0x2000000 is LOOKUP_NO_MAGICLINKS there, and setting
+ * it made nd_jump_link() fail with ELOOP for /proc/<pid>/{exe,fd,cwd,root,ns}. BIT(11) is unused
+ * (used: 0-10, 16-19, 24-28). Same change as upstream 6.18_fix_nd_flags.patch. */
+#define ND_FLAGS_LOOKUP_LAST 0x800
 
 #define STATX_SUS_KSTAT 0x10000000U
 #define STATX_SUS_KSTAT_FUSE 0x20000000U
