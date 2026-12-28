@@ -49,6 +49,16 @@ runs:
           REMOTE_BRANCH=$(git ls-remote https://android.googlesource.com/kernel/common ${FORMATTED_BRANCH}) || { echo "ERROR: git ls-remote failed" >&2; return 1; }
           DEFAULT_MANIFEST_PATH=.repo/manifests/default.xml
           DEPRECATED=false
+          # madrid: build the exact commit Xiaomi's stock kernel was built from
+          # (6.18.21-android17-5-g73d8f0bd19e0), an ancestor of this branch's head. The phone
+          # keeps Google's prebuilt rust_binder.ko, and Rust export names shift whenever an
+          # impl block is added to a file, so a newer head no longer provides what it imports.
+          if [ "${FORMATTED_BRANCH}" = "android17-6.18-2026-06" ]; then
+            MADRID_PIN=73d8f0bd19e0c36dd78e50f6a9ed4d42a91b49fe
+            sed -i "/path=\"common\"/ s|revision=\"${FORMATTED_BRANCH}\"|revision=\"${MADRID_PIN}\"|" "$DEFAULT_MANIFEST_PATH"
+            grep -q "revision=\"${MADRID_PIN}\"" "$DEFAULT_MANIFEST_PATH" || { echo "ERROR: could not pin kernel/common to ${MADRID_PIN}" >&2; return 1; }
+            echo "[madrid] kernel/common pinned to ${MADRID_PIN}"
+          fi
           if grep -q deprecated <<< "$REMOTE_BRANCH"; then
             sed -i "s/\"${FORMATTED_BRANCH}\"/\"deprecated\/${FORMATTED_BRANCH}\"/g" "$DEFAULT_MANIFEST_PATH"
             echo "[!] Note: Branch ${FORMATTED_BRANCH} is considered deprecated."
