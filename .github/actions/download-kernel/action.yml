@@ -67,7 +67,9 @@ runs:
           # the branch tip, which may include un-tagged merge commits. LTS
           # stays on the branch tip so it tracks the newest merged LTS fixes.
           TAG_PIN=""
-          if [[ "$FORMATTED_BRANCH" != *-lts ]]; then
+          if [ -n "${MADRID_PIN:-}" ]; then
+            echo "[madrid] keeping the stock commit pin; not moving common to the latest tag"
+          elif [[ "$FORMATTED_BRANCH" != *-lts ]]; then
             LATEST_TAG=$(latest_branch_tag || true)
             if [ -n "$LATEST_TAG" ]; then
               echo "[*] Pinning common to latest tag refs/tags/${LATEST_TAG} for ${FORMATTED_BRANCH}"

@@ -202,29 +202,10 @@ runs:
     # and 6.18 keeps the GKI protected lists (build.yml skips their removal for
     # this family), so an unverified module is refused exactly as stock refuses
     # it.
-    - name: Verify the Nothing Phone 2a stock modules on 6.18
+    # madrid: the certificate upstream installs here belongs to one Nothing Phone 2a ROM and
+    # cannot verify the modules of a Xiaomi 18 Pro Max. This branch instead drops the
+    # protected-symbol refusal (see remove-protected-exports), which build.yml no longer runs
+    # for 6.18, so that the stock system_dlkm and vendor modules load as they do on stock.
+    - name: Load the Xiaomi madrid stock modules on 6.18
       if: inputs.version == 'android17-6.18'
-      shell: bash
-      working-directory: ${{ github.workspace }}
-      run: |
-        set -euo pipefail
-        src=".github/certs/nothing-pacman-C5.0-261112-1938-modsign.pem"
-        if [ ! -f "$src" ]; then
-          echo "ERROR: certificate not found: $src" >&2
-          exit 1
-        fi
-        name="$(basename "$src")"
-        dst="kernel/common/certs/$name"
-        install -D -m 0644 "$src" "$dst"
-        frag="$(mktemp)"
-        trap 'rm -f "$frag"' EXIT
-        {
-          echo "CONFIG_SYSTEM_TRUSTED_KEYRING=y"
-          printf 'CONFIG_SYSTEM_TRUSTED_KEYS="certs/%s"\n' "$name"
-        } > "$frag"
-        (
-          cd kernel/common
-          python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" \
-            "$frag" --dest wild_defconfig.fragment --label stock-module-key
-        )
-        echo "stock-module-key: installed $dst ($(sha256sum "$dst" | cut -c1-16))"
+      uses: ./.github/actions/remove-protected-exports
